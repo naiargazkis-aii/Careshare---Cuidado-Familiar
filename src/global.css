@@ -19,29 +19,93 @@
  * design/DESIGN.md for the identity this encodes.
  * ════════════════════════════════════════════════════════════════════════════ */
 
-/* @newly:tokens:start — the lock_design step and the refine path rewrite EVERYTHING
- * between these markers. Hand-edits here are allowed but will be replaced on refine. */
-
-/* Brand accent (primary action color), per color scheme. OKLCH like HeroUI.
- * The scaffold default is Newly pink (the app icon's magenta) so the Welcome
- * screen is on-brand out of the box; lock_design replaces it with the app's own. */
+/* @newly:tokens:start — Cuidado Familiar: warm off-white, coral, sage, lavender. */
 @layer theme {
   :root {
     @variant light {
-      --accent: oklch(0.66 0.26 325);
-      --accent-foreground: oklch(0.99 0 0);
+      --background: #fbf6f0;
+      --foreground: #24313a;
+      --surface: #ffffff;
+      --surface-foreground: #24313a;
+      --surface-secondary: #f6efe8;
+      --overlay: #ffffff;
+      --muted: #7a8590;
+      --border: #efe7df;
+      --separator: #efe7df;
+      --accent: #ef7d57;
+      --accent-foreground: #ffffff;
+      --success: #3f9e6e;
+      --success-foreground: #ffffff;
+      --danger: #e0553d;
+      --field-background: #ffffff;
+      --field-foreground: #24313a;
+      --coral: #ef7d57;
+      --peach: #fde9de;
+      --peach-strong: #fbd9c7;
+      --sage: #3f9e6e;
+      --sage-soft: #e5f3ea;
+      --lavender: #8a6fd3;
+      --lavender-soft: #efeafa;
+      --gold: #d99a2b;
+      --gold-soft: #fbf0d9;
+      --sky: #3e8fc7;
+      --sky-soft: #e2f0f9;
+      --track: #f1ebe5;
     }
     @variant dark {
-      --accent: oklch(0.72 0.22 325);
-      --accent-foreground: oklch(0.16 0 0);
+      --background: #1b1714;
+      --foreground: #f4ede6;
+      --surface: #26211d;
+      --surface-foreground: #f4ede6;
+      --surface-secondary: #2f2924;
+      --overlay: #2a2420;
+      --muted: #a69c93;
+      --border: #3a332d;
+      --separator: #3a332d;
+      --accent: #f28d69;
+      --accent-foreground: #1b1714;
+      --success: #5cbb8a;
+      --success-foreground: #1b1714;
+      --danger: #f0735c;
+      --field-background: #2f2924;
+      --field-foreground: #f4ede6;
+      --coral: #f28d69;
+      --peach: #3d2a22;
+      --peach-strong: #4d3227;
+      --sage: #5cbb8a;
+      --sage-soft: #213328;
+      --lavender: #a993e6;
+      --lavender-soft: #2c2638;
+      --gold: #e6b04f;
+      --gold-soft: #3a3020;
+      --sky: #6fb2e0;
+      --sky-soft: #1f2f3a;
+      --track: #3a332d;
     }
   }
 }
 
-/* Base corner radius — the DENSITY dial's lever. Every rounded-* utility derives
- * from this (HeroUI: --radius-2xl = --radius * 2, etc.). Larger = softer/cozier. */
+@theme inline static {
+  --color-coral: var(--coral);
+  --color-peach: var(--peach);
+  --color-peach-strong: var(--peach-strong);
+  --color-sage: var(--sage);
+  --color-sage-soft: var(--sage-soft);
+  --color-lavender: var(--lavender);
+  --color-lavender-soft: var(--lavender-soft);
+  --color-gold: var(--gold);
+  --color-gold-soft: var(--gold-soft);
+  --color-sky: var(--sky);
+  --color-sky-soft: var(--sky-soft);
+  --color-track: var(--track);
+}
+
 @theme {
-  --radius: 0.75rem;
+  --radius: 1rem;
+  --font-sans: 'Nunito_600SemiBold';
+  --font-body: 'Nunito_600SemiBold';
+  --font-strong: 'Nunito_700Bold';
+  --font-heavy: 'Nunito_800ExtraBold';
 }
 /* @newly:tokens:end */
 

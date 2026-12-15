@@ -35,11 +35,11 @@ export function ListRow({ title, subtitle, left, right, onPress }: ListRowProps)
     <View className="flex-row items-center gap-3 py-3" style={{ minHeight: 44 }}>
       {left}
       <View className="flex-1 gap-0.5">
-        <Text className="text-base text-foreground" numberOfLines={1}>
+        <Text className="font-strong text-sm text-foreground" numberOfLines={1}>
           {title}
         </Text>
         {subtitle ? (
-          <Text className="text-sm text-muted" numberOfLines={1}>
+          <Text className="font-body text-xs text-muted" numberOfLines={1}>
             {subtitle}
           </Text>
         ) : null}
@@ -56,8 +56,16 @@ export function ListRow({ title, subtitle, left, right, onPress }: ListRowProps)
       onPress={() => {
         Presets.System.selection();
         onPress();
-      }}>
+      }}
+    >
       {body}
     </PressableFeedback>
   );
+}
+
+/** The trailing chevron for a pressable surface that is not a row (a tile, an alert card).
+ *  Only ever render it inside something with an onPress. */
+export function RowChevron({ tone = 'muted' }: { tone?: 'muted' | 'accent' }) {
+  const color = useThemeColor(tone === 'accent' ? 'accent' : 'muted');
+  return <Ionicons name="chevron-forward" size={tone === 'accent' ? 14 : 16} color={color} />;
 }

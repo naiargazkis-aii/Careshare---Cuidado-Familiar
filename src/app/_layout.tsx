@@ -1,14 +1,20 @@
 import '@/global.css';
 
 import Constants from 'expo-constants';
-import { DarkTheme, DefaultTheme, Slot, ThemeProvider } from 'expo-router';
+import { Nunito_400Regular, Nunito_600SemiBold, Nunito_700Bold, Nunito_800ExtraBold, useFonts } from '@expo-google-fonts/nunito';
+import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
+import { useEffect } from 'react';
 import { HeroUINativeProvider } from 'heroui-native';
-import { useColorScheme } from 'react-native';
+import { ActivityIndicator, useColorScheme, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { KeyboardProvider } from 'react-native-keyboard-controller';
 import { Newly } from '@newly/sdk-react-native';
 
 import { ThemeSwitchHost } from '@/components/theme-switch-host';
+import { PillButton } from '@/components/care/pill-button';
+import { T } from '@/components/t';
+import { AuthProvider, useAuth } from '@/contexts/AuthContext';
+import { useCareStore } from '@/features/care/store/care-store';
 import { hideExpoDeveloperUi } from '@/lib/dev-menu';
 import generatedAnalytics from '@/lib/newly-analytics.json';
 
@@ -73,21 +79,75 @@ if (analytics.enabled !== false && newlyIngestKey && newlyApiUrl) {
 // is the keyboard library the design system mandates over RN's KeyboardAvoidingView. It is
 // pre-baked into the scaffold (along with MMKV for persistence and Skia for charts) so the
 // native module set is fixed up front and screen work hot-reloads without a native rebuild.
+const MODAL = { presentation: 'modal' } as const;
+
+function Gate() {
+  const { user, loading } = useAuth();
+  const family = useCareStore((s) => s.family);
+  const loadFamily = useCareStore((s) => s.loadFamily);
+  const reset = useCareStore((s) => s.reset);
+  const userID = user?.id;
+
+  useEffect(() => {
+    if (loading) return;
+    if (!userID) {
+      reset();
+      return;
+    }
+    loadFamily().catch(() => undefined);
+  }, [userID, loading, loadFamily, reset]);
+
+  if (loading && family === undefined) return <View className="flex-1 bg-background" />;
+  if (user && family === undefined) {
+    return (
+      <View className="flex-1 items-center justify-center gap-4 bg-background px-8">
+        <ActivityIndicator />
+        <T className="text-center text-sm text-muted">Preparando tu familia…</T>
+        <PillButton label="Reintentar" onPress={() => loadFamily().catch(() => undefined)} />
+      </View>
+    );
+  }
+
+  const signedIn = !!user;
+  const hasFamily = signedIn && !!family;
+  return (
+    <Stack screenOptions={{ headerShown: false }}>
+      <Stack.Protected guard={!signedIn}>
+        <Stack.Screen name="sign-in" />
+      </Stack.Protected>
+      <Stack.Protected guard={signedIn && family === null}>
+        <Stack.Screen name="onboarding" />
+      </Stack.Protected>
+      <Stack.Protected guard={hasFamily}>
+        <Stack.Screen name="(tabs)" />
+        <Stack.Screen name="perfil" />
+        <Stack.Screen name="dependiente/[id]" />
+        <Stack.Screen name="tarea/[id]" />
+        <Stack.Screen name="nuevo-turno" options={MODAL} />
+        <Stack.Screen name="nueva-tarea" options={MODAL} />
+        <Stack.Screen name="nuevo-gasto" options={MODAL} />
+        <Stack.Screen name="aviso" options={MODAL} />
+        <Stack.Screen name="recibo" options={MODAL} />
+      </Stack.Protected>
+    </Stack>
+  );
+}
+
 export default function RootLayout() {
   const colorScheme = useColorScheme();
+  const [fontsLoaded] = useFonts({
+    Nunito_400Regular,
+    Nunito_600SemiBold,
+    Nunito_700Bold,
+    Nunito_800ExtraBold,
+  });
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
       <KeyboardProvider>
         <HeroUINativeProvider>
           <ThemeProvider value={colorScheme === 'dark' ? DarkTheme : DefaultTheme}>
-            {/* ThemeSwitchHost is always mounted (zero cost when unused) so any theme
-                toggle switches via useThemeSwitch() and the circular reveal plays. */}
             <ThemeSwitchHost>
-              {/* The scaffold boots straight into src/app/index.tsx (the Newly welcome
-                  screen), no tab bar. src/components/app-tabs.tsx is the NativeTabs
-                  reference: when the app has tab routes, render <AppTabs /> here
-                  instead of <Slot /> (explore.tsx is its second tab). */}
-              <Slot />
+              <AuthProvider>{fontsLoaded ? <Gate /> : <View className="flex-1 bg-background" />}</AuthProvider>
             </ThemeSwitchHost>
           </ThemeProvider>
         </HeroUINativeProvider>

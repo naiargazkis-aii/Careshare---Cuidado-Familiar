@@ -3,39 +3,38 @@ import { useThemeColor } from 'heroui-native';
 import { useColorScheme } from 'react-native';
 
 import { Colors } from '@/constants/theme';
+import { useCareStore } from '@/features/care/store/care-store';
 
 export default function AppTabs() {
   const scheme = useColorScheme();
-  const colors = Colors[scheme === 'unspecified' ? 'light' : scheme];
-  // The selected tab tint tracks the brand ACCENT token (icon + label) — never the iOS
-  // default blue, so the native tab bar matches the app's design tokens.
+  const colors = Colors[scheme === 'dark' ? 'dark' : 'light'];
   const accent = useThemeColor('accent');
+  const unread = useCareStore((s) => s.unread);
 
-  // ICON API — EXACT: the Icon takes the `sf` PROP (SF Symbol, iOS) + the `md` PROP
-  // (Material Symbol, Android). There is NO `sf:` URI protocol — a string in `src` is
-  // an invalid image source and renders a BLANK icon. `src={require(...png)}` is only
-  // for custom image assets (see src/assets/images/tabIcons/ if you need one).
-  // `disableAutomaticContentInsets` on EVERY Trigger. Do not remove it. Without it
-  // expo-router turns on a SECOND inset mechanism behind the screens' backs, and it
-  // stacks on top of the safe-area utility classes every screen already carries:
-  //   iOS: react-native-screens flips the screen's first descendant ScrollView to
-  //        contentInsetAdjustmentBehavior = Automatic, which insets top AND bottom.
-  //   Android: the screen gets wrapped in <SafeAreaView edges={{ bottom: true }}>.
-  // A screen root with `pt-safe-offset-2 pb-safe-offset-22` is then padded TWICE: the
-  // status bar counted twice on iOS (the giant band above the large title), the home
-  // indicator twice on both platforms. Switching it off here restores the invariant the
-  // whole design system rests on: the utility classes are the ONE inset mechanism, and a
-  // screen lays out the same on iOS and Android.
+  // disableAutomaticContentInsets on EVERY Trigger: the screens pad themselves with the
+  // safe-area classes, so expo-router's own inset would double-count.
   return (
     <NativeTabs backgroundColor={colors.background} tintColor={accent}>
       <NativeTabs.Trigger name="index" disableAutomaticContentInsets>
-        <NativeTabs.Trigger.Label>Home</NativeTabs.Trigger.Label>
+        <NativeTabs.Trigger.Label>Inicio</NativeTabs.Trigger.Label>
         <NativeTabs.Trigger.Icon sf="house.fill" md="home" />
       </NativeTabs.Trigger>
-
-      <NativeTabs.Trigger name="explore" disableAutomaticContentInsets>
-        <NativeTabs.Trigger.Label>Explore</NativeTabs.Trigger.Label>
-        <NativeTabs.Trigger.Icon sf="safari.fill" md="explore" />
+      <NativeTabs.Trigger name="calendario" disableAutomaticContentInsets>
+        <NativeTabs.Trigger.Label>Calendario</NativeTabs.Trigger.Label>
+        <NativeTabs.Trigger.Icon sf="calendar" md="calendar_month" />
+      </NativeTabs.Trigger>
+      <NativeTabs.Trigger name="tareas" disableAutomaticContentInsets>
+        <NativeTabs.Trigger.Label>Tareas</NativeTabs.Trigger.Label>
+        <NativeTabs.Trigger.Icon sf="checkmark.square.fill" md="task_alt" />
+      </NativeTabs.Trigger>
+      <NativeTabs.Trigger name="chat" disableAutomaticContentInsets>
+        <NativeTabs.Trigger.Label>Chat</NativeTabs.Trigger.Label>
+        <NativeTabs.Trigger.Icon sf="bubble.left.and.bubble.right.fill" md="chat" />
+        <NativeTabs.Trigger.Badge hidden={unread === 0}>{String(unread)}</NativeTabs.Trigger.Badge>
+      </NativeTabs.Trigger>
+      <NativeTabs.Trigger name="gastos" disableAutomaticContentInsets>
+        <NativeTabs.Trigger.Label>Gastos</NativeTabs.Trigger.Label>
+        <NativeTabs.Trigger.Icon sf="dollarsign.circle.fill" md="payments" />
       </NativeTabs.Trigger>
     </NativeTabs>
   );
