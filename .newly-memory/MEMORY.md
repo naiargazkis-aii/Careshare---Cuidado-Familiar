@@ -1,0 +1,1 @@
+- [Cuidado Familiar app](cuidado-familiar-app.md): what the app is, currency "$" on purpose, gallery-only photos, no push yet
