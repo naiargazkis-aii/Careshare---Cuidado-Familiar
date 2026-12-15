@@ -30,7 +30,7 @@ export default function AppTabs() {
       <NativeTabs.Trigger name="chat" disableAutomaticContentInsets>
         <NativeTabs.Trigger.Label>Chat</NativeTabs.Trigger.Label>
         <NativeTabs.Trigger.Icon sf="bubble.left.and.bubble.right.fill" md="chat" />
-        <NativeTabs.Trigger.Badge hidden={unread === 0}>{String(unread)}</NativeTabs.Trigger.Badge>
+        {unread > 0 ? <NativeTabs.Trigger.Badge>{String(unread)}</NativeTabs.Trigger.Badge> : null}
       </NativeTabs.Trigger>
       <NativeTabs.Trigger name="gastos" disableAutomaticContentInsets>
         <NativeTabs.Trigger.Label>Gastos</NativeTabs.Trigger.Label>

@@ -34,13 +34,13 @@ export function TaskRow({ task, date, compact }: TaskRowProps) {
     if (done) {
       return (
         <Animated.View entering={fadeIn}>
-          <T className="text-xs text-muted line-through">Completada</T>
+          <T className="text-xs text-sage">Completada</T>
         </Animated.View>
       );
     }
     if (task.category === 'cita') return <PillButton label="Ver detalles" chevron onPress={open} />;
     if (compact || !canEdit) return <RowChevron />;
-    return <PillButton label="Marcar como hecha" onPress={() => toggle(task.id, date, true)} />;
+    return <PillButton label="Hecha" onPress={() => toggle(task.id, date, true)} />;
   };
 
   return (
@@ -50,7 +50,7 @@ export function TaskRow({ task, date, compact }: TaskRowProps) {
         <View className="flex-row items-center gap-3">
           <IconBubble icon={look.icon} tone={done ? 'sage' : look.tone} size="md" />
           <View className="flex-1 gap-0.5">
-            <T w="strong" className="text-sm" numberOfLines={1}>
+            <T w="strong" className="text-sm" numberOfLines={2}>
               {task.title}
             </T>
             <T className="text-xs text-muted" numberOfLines={1}>
