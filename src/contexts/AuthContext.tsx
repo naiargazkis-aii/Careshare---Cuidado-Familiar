@@ -1,7 +1,6 @@
 import React, { createContext, useContext, useState, useEffect, ReactNode } from 'react';
-import { Platform } from 'react-native';
 import * as Linking from 'expo-linking';
-import { APP_SCHEME, authClient, clearAuthTokens } from '@/lib/auth';
+import { authClient, clearAuthTokens } from '@/lib/auth';
 
 interface User {
   id: string;
@@ -15,8 +14,6 @@ interface AuthContextType {
   loading: boolean;
   signInWithEmail: (email: string, password: string) => Promise<void>;
   signUpWithEmail: (email: string, password: string, name?: string) => Promise<void>;
-  signInWithApple: () => Promise<void>;
-  signInWithGoogle: () => Promise<void>;
   signOut: () => Promise<void>;
   fetchUser: () => Promise<void>;
 }
@@ -83,41 +80,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     await fetchUser();
   };
 
-  const signInWithSocial = async (provider: 'apple' | 'google') => {
-    // Web: a popup on the auth host, since a redirect loses the OAuth state
-    // cookie to partitioning. Nothing may be awaited before it, or the browser
-    // blocks the popup. Native: in-app browser, back through the deep link.
-    const { error } =
-      Platform.OS === 'web'
-        ? await authClient.signIn.popup({ provider })
-        : await authClient.signIn.social({
-            provider,
-            callbackURL: `${APP_SCHEME}://auth-callback`,
-          });
-    if (error) throw new Error(error.message || 'Social sign in failed');
-    await fetchUser();
-  };
-
-  const signInWithGoogle = () => signInWithSocial('google');
-
-  const signInWithApple = async () => {
-    if (Platform.OS !== 'ios') return signInWithSocial('apple');
-    // Native Apple Sign In on iOS: the system Face ID / password sheet.
-    const AppleAuthentication = require('expo-apple-authentication');
-    const credential = await AppleAuthentication.signInAsync({
-      requestedScopes: [AppleAuthentication.AppleAuthenticationScope.FULL_NAME, AppleAuthentication.AppleAuthenticationScope.EMAIL],
-    });
-    if (!credential.identityToken) {
-      throw new Error('No identity token received from Apple');
-    }
-    const { error } = await authClient.signIn.social({
-      provider: 'apple',
-      idToken: { token: credential.identityToken },
-    });
-    if (error) throw new Error(error.message || 'Apple sign in failed');
-    await fetchUser();
-  };
-
   const signOut = async () => {
     try {
       await authClient.signOut();
@@ -136,8 +98,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         loading,
         signInWithEmail,
         signUpWithEmail,
-        signInWithApple,
-        signInWithGoogle,
         signOut,
         fetchUser,
       }}
