@@ -104,7 +104,7 @@ export const useCareStore = create<CareState>()(
       reset: () => set({ ...empty, family: undefined }),
 
       loadFamily: async () => {
-        const r = await apiGet<FamilyPayload>('/care/family');
+        const r = await apiGet<FamilyPayload>(`/care/family?tz=${new Date().getTimezoneOffset()}`);
         if (!r.family) {
           set({ ...empty, family: null });
           return;
@@ -179,7 +179,7 @@ export const useCareStore = create<CareState>()(
       },
 
       loadMessages: async () => {
-        const r = await apiGet<{ messages: Message[] }>('/care/messages');
+        const r = await apiGet<{ messages: Message[] }>(`/care/messages?tz=${new Date().getTimezoneOffset()}`);
         set({ messages: r.messages });
       },
 

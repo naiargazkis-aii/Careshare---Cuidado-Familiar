@@ -1,5 +1,5 @@
 import { Hono, type Context } from 'hono'
-import { and, asc, desc, eq, gt, gte, isNull, lte, or, inArray } from 'drizzle-orm'
+import { and, asc, desc, eq, gt, gte, isNull, lte, or, inArray, sql } from 'drizzle-orm'
 import type { HonoEnv } from '../env'
 import { authMiddleware } from '../middleware/auth'
 import { createDb, type DB } from '../db/client'
@@ -96,6 +96,88 @@ async function seedFamily(db: DB, familyId: string, memberId: string, depNames: 
   })
 }
 
+// Author of the family's automatic chat notices (late medication).
+const SYSTEM_MEMBER = 'sistema'
+const LATE_AFTER = 30 * 60000
+const LATE_WINDOW = 16 * 3600000
+
+const lateID = (taskId: string, date: string) => `late_${taskId}_${date}`
+
+/**
+ * Posts one urgent chat notice for each medication still unmarked 30 minutes after its time.
+ * Runs whenever someone in the family has the app open; `offsetMin` is their phone's
+ * getTimezoneOffset(), so task times are read in the family's local time.
+ */
+async function flagLateMeds(db: DB, fid: string, offsetMin: number) {
+  const now = Date.now()
+  const local = new Date(now - offsetMin * 60000)
+  const today = local.toISOString().slice(0, 10)
+  const yesterday = new Date(local.getTime() - 86400000).toISOString().slice(0, 10)
+  const meds = await db
+    .select()
+    .from(tasks)
+    .where(and(eq(tasks.family_id, fid), eq(tasks.category, 'medicacion'), or(isNull(tasks.date), inArray(tasks.date, [today, yesterday]))))
+  const late: { task: typeof tasks.$inferSelect; date: string }[] = []
+  for (const date of [yesterday, today]) {
+    const [y, m, d] = date.split('-').map(Number)
+    for (const task of meds) {
+      if (task.date !== null && task.date !== date) continue
+      const [h, mi] = task.time.split(':').map(Number)
+      const due = Date.UTC(y!, m! - 1, d!, h!, mi!) + offsetMin * 60000
+      if (now < due + LATE_AFTER || now - due > LATE_WINDOW) continue
+      // Added when it was already late: nobody forgot it.
+      if (task.created_at.getTime() > due + LATE_AFTER) continue
+      late.push({ task, date })
+    }
+  }
+  if (late.length === 0) return
+  const doneRows = await db
+    .select({ id: taskDone.id })
+    .from(taskDone)
+    .where(and(eq(taskDone.family_id, fid), inArray(taskDone.date, [today, yesterday])))
+  const done = new Set(doneRows.map((r) => r.id))
+  const pending = late.filter(({ task, date }) => !done.has(`${task.id}_${date}`))
+  if (pending.length === 0) return
+  const posted = await db
+    .select({ id: messages.id })
+    .from(messages)
+    .where(inArray(messages.id, pending.map(({ task, date }) => lateID(task.id, date))))
+  const already = new Set(posted.map((r) => r.id))
+  const fresh = pending.filter(({ task, date }) => !already.has(lateID(task.id, date)))
+  if (fresh.length === 0) return
+  const members = await db.select().from(familyMembers).where(eq(familyMembers.family_id, fid))
+  const turns = await db
+    .select()
+    .from(shifts)
+    .where(and(eq(shifts.family_id, fid), eq(shifts.kind, 'turno'), inArray(shifts.date, [today, yesterday])))
+  const rows = fresh.map(({ task, date }) => {
+    const shift = turns.find((s) => s.date === date && s.start <= task.time && task.time < s.end)
+    const whoID = task.assignee_id ?? shift?.caregiver_id ?? null
+    const who = members.find((m) => m.id === whoID)?.name
+    const forWhom = task.for_name ? ` de ${task.for_name}` : ''
+    const day = date === today ? '' : ' de ayer'
+    const text =
+      `«${task.title}»${forWhom}${day} de las ${task.time} sigue sin marcarse como hecha 30 minutos después.` +
+      (who ? ` Le tocaba a ${who}.` : '') +
+      ' ¿Alguien puede comprobarlo?'
+    return { id: lateID(task.id, date), family_id: fid, member_id: SYSTEM_MEMBER, text, urgent: 1, reactions: {} }
+  })
+  await db.insert(messages).values(rows).onConflictDoNothing()
+}
+
+function tzOf(c: C): number | null {
+  const raw = c.req.query('tz')
+  if (raw === undefined) return null
+  const n = Number(raw)
+  return Number.isFinite(n) && Math.abs(n) <= 840 ? n : null
+}
+
+async function checkLate(c: C, db: DB, fid: string) {
+  const tz = tzOf(c)
+  if (tz === null) return
+  await flagLateMeds(db, fid, tz).catch((e) => console.error('flagLateMeds', e))
+}
+
 export const careRoutes = new Hono<HonoEnv>()
 careRoutes.use('/care/*', authMiddleware)
 
@@ -104,6 +186,7 @@ careRoutes.get('/care/family', async (c) => {
   const db = createDb(c.env.DATABASE_URL)
   const me = await memberOf(db, c.get('userId'))
   if (!me) return c.json({ family: null })
+  await checkLate(c, db, me.family_id)
   const [fam] = await db.select().from(families).where(eq(families.id, me.family_id))
   const members = await db
     .select()
@@ -421,6 +504,11 @@ careRoutes.post('/care/tasks/:id/toggle', async (c) => {
       .insert(taskDone)
       .values({ id: key, task_id: tid, family_id: r.me.family_id, date: body.date, member_id: r.me.id })
       .onConflictDoNothing()
+    // Settles the late-medication notice, if one went out.
+    await r.db
+      .update(messages)
+      .set({ urgent: 0, text: sql`${messages.text} || ${`\n✅ Ya está: la marcó ${r.me.name}.`}` })
+      .where(and(eq(messages.id, lateID(tid, body.date)), eq(messages.urgent, 1)))
   } else {
     await r.db.delete(taskDone).where(eq(taskDone.id, key))
   }
@@ -515,6 +603,7 @@ careRoutes.delete('/care/shifts/:id', async (c) => {
 careRoutes.get('/care/messages', async (c) => {
   const r = await requireMember(c)
   if (r instanceof Response) return r
+  await checkLate(c, r.db, r.me.family_id)
   const list = await r.db
     .select()
     .from(messages)

@@ -75,6 +75,9 @@ export interface Shift {
   caregiver_id: string | null;
 }
 
+/** Author of the app's automatic chat notices, such as a medication left unmarked. */
+export const SYSTEM_MEMBER = 'sistema';
+
 export interface Message {
   id: string;
   member_id: string;

@@ -1,6 +1,7 @@
 import { useCareStore } from '@/features/care/store/care-store';
 import { usePoll } from '@/features/care/hooks/use-poll';
 import { addDays, hhmm, todayKey } from '@/features/care/utils/dates';
+import { SYSTEM_MEMBER } from '@/features/care/types/care';
 
 export function useHomeScreen() {
   const today = todayKey();
@@ -33,8 +34,9 @@ export function useHomeScreen() {
 
   let alert: { title: string; text: string; to: '/chat' | '/tareas' } | null = null;
   if (urgent) {
-    const who = members.find((m) => m.id === urgent.member_id)?.name ?? 'Alguien';
-    alert = { title: 'Alerta importante', text: `${who}: ${urgent.text}`, to: '/chat' };
+    const who = members.find((m) => m.id === urgent.member_id)?.name;
+    const text = urgent.member_id === SYSTEM_MEMBER ? urgent.text : `${who ?? 'Alguien'}: ${urgent.text}`;
+    alert = { title: 'Alerta importante', text, to: '/chat' };
   } else if (cita) {
     const whom = cita.for_name ? ` de ${cita.for_name.toLowerCase()}` : '';
     const at = cita.place ? ` en ${cita.place}` : '';

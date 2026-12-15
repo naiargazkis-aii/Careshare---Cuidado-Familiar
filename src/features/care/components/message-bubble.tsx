@@ -10,7 +10,7 @@ import { cn } from '@/lib/cn';
 import { fadeIn } from '@/lib/motion';
 import { confirmDelete } from '@/lib/confirm';
 import { useCareStore } from '@/features/care/store/care-store';
-import type { Message } from '@/features/care/types/care';
+import { SYSTEM_MEMBER, type Message } from '@/features/care/types/care';
 import { clockOf } from '@/features/care/utils/dates';
 
 const Icon = withUniwind(MaterialCommunityIcons);
@@ -29,6 +29,7 @@ export function MessageBubble({ message, picking, onLongPress, onPicked }: Messa
   const react = useCareStore((s) => s.react);
   const remove = useCareStore((s) => s.deleteMessage);
   const mine = message.member_id === me?.id;
+  const automatic = message.member_id === SYSTEM_MEMBER;
   const urgent = message.urgent > 0;
   const reactions = Object.entries(message.reactions ?? {}).filter(([, who]) => who.length > 0);
 
@@ -39,12 +40,18 @@ export function MessageBubble({ message, picking, onLongPress, onPicked }: Messa
 
   return (
     <View className={cn('flex-row gap-2', mine ? 'justify-end' : null)}>
-      {mine ? null : <MemberAvatar member={author} size="md" />}
+      {mine ? null : automatic ? (
+        <View className="size-10 items-center justify-center rounded-full bg-peach">
+          <Icon name="pill" size={20} colorClassName="accent-coral" />
+        </View>
+      ) : (
+        <MemberAvatar member={author} size="md" />
+      )}
       <View className={cn('max-w-4/5 gap-1', mine ? 'items-end' : 'items-start')}>
         <View className="flex-row items-baseline gap-2">
           {mine ? null : (
             <T w="heavy" className="text-sm">
-              {author?.name ?? 'Familiar'}
+              {automatic ? 'Aviso de medicación' : (author?.name ?? 'Familiar')}
             </T>
           )}
           <T className="text-xs text-muted">{clockOf(message.created_at)}</T>
