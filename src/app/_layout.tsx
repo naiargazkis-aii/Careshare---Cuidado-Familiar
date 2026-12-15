@@ -1,6 +1,7 @@
 import '@/global.css';
 
 import Constants from 'expo-constants';
+import * as Notifications from 'expo-notifications';
 import { Nunito_400Regular, Nunito_600SemiBold, Nunito_700Bold, Nunito_800ExtraBold, useFonts } from '@expo-google-fonts/nunito';
 import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
 import { useEffect } from 'react';
@@ -17,6 +18,11 @@ import { AuthProvider, useAuth } from '@/contexts/AuthContext';
 import { useCareStore } from '@/features/care/store/care-store';
 import { hideExpoDeveloperUi } from '@/lib/dev-menu';
 import generatedAnalytics from '@/lib/newly-analytics.json';
+
+// Medication reminders still show as a banner while the app is open.
+Notifications.setNotificationHandler({
+  handleNotification: async () => ({ shouldShowBanner: true, shouldShowList: true, shouldPlaySound: true, shouldSetBadge: false }),
+});
 
 type NewlyAnalyticsExtra = {
   newlyAnalyticsEnabled?: unknown;

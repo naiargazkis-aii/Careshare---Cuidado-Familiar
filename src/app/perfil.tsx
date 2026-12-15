@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Alert, Share, View } from 'react-native';
+import { Alert, Share, Switch, View } from 'react-native';
 import { KeyboardAwareScrollView } from 'react-native-keyboard-controller';
 import { Presets } from 'react-native-pulsar';
 
@@ -15,6 +15,7 @@ import { RowChevron } from '@/components/list-row';
 import { Pressable } from '@/components/pressable';
 import { T } from '@/components/t';
 import { useAuth } from '@/contexts/AuthContext';
+import { useRemindersToggle } from '@/features/care/hooks/use-reminders-toggle';
 import { useCareStore, useIsAdmin } from '@/features/care/store/care-store';
 import type { Member, MemberColor, Role } from '@/features/care/types/care';
 import { errorText } from '@/features/care/utils/errors';
@@ -37,6 +38,7 @@ export default function ProfileScreen() {
   const loadFamily = useCareStore((s) => s.loadFamily);
   const reset = useCareStore((s) => s.reset);
   const isAdmin = useIsAdmin();
+  const reminders = useRemindersToggle();
 
   const [name, setName] = useState(me?.name ?? '');
   const [relation, setRelation] = useState(me?.relation ?? 'Hija');
@@ -255,6 +257,18 @@ export default function ProfileScreen() {
         <View className="flex-row gap-2">
           <PillButton variant="solid" label="Compartir código" onPress={invite} />
           {isAdmin ? <PillButton variant="ghost" label="Código nuevo" onPress={newCode} /> : null}
+        </View>
+      </SoftCard>
+
+      <SoftCard>
+        <View className="flex-row items-center gap-3">
+          <View className="flex-1 gap-0.5">
+            <T w="strong" className="text-sm">
+              Recordatorios de medicación
+            </T>
+            <T className="text-xs text-muted">Un aviso en este móvil a la hora de cada medicación que te toque.</T>
+          </View>
+          <Switch value={reminders.enabled} disabled={reminders.busy} onValueChange={reminders.setOn} />
         </View>
       </SoftCard>
 

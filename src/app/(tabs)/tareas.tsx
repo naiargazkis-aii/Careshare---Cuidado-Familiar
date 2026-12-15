@@ -10,6 +10,7 @@ import { TintedCard } from '@/components/care/tinted-card';
 import { T } from '@/components/t';
 import { AllDone } from '@/features/care/components/all-done';
 import { DayNote } from '@/features/care/components/day-note';
+import { RemindersCard } from '@/features/care/components/reminders-card';
 import { StatusPill } from '@/features/care/components/status-pill';
 import { TaskRow } from '@/features/care/components/task-row';
 import { useTasksScreen } from '@/features/care/hooks/use-tasks-screen';
@@ -40,6 +41,8 @@ export default function TasksScreen() {
       </View>
 
       {allDone ? <AllDone name={name} /> : null}
+
+      <RemindersCard />
 
       {!s.loaded ? <ActivityIndicator /> : null}
 
